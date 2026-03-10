@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -13,9 +13,12 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
+import { FirebaseRecaptchaVerifierModal } from "expo-firebase-recaptcha";
+import firebase from "./config/firebase";
 
 const LoginScreen = () => {
   const navigation = useNavigation<any>();
+  const recaptchaVerifier = useRef<FirebaseRecaptchaVerifierModal>(null);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -23,7 +26,7 @@ const LoginScreen = () => {
 
   const isValidPhone = /^[6-9]\d{9}$/.test(phone);
 
-  const sendOtp = () => {
+  const sendOtp = async () => {
     if (!name.trim()) {
       Alert.alert("Name Required", "Please enter your full name");
       return;
@@ -39,16 +42,28 @@ const LoginScreen = () => {
 
     setLoading(true);
 
-    // Simulated OTP API
-    setTimeout(() => {
+    try {
+      const phoneProvider = new firebase.auth.PhoneAuthProvider();
+      const verificationId = await phoneProvider.verifyPhoneNumber(
+        `+91${phone}`,
+        recaptchaVerifier.current!
+      );
+
       setLoading(false);
 
       navigation.navigate("Otp", {
         name: name.trim(),
         phone,
-        verificationId: "123456", // mock OTP
+        verificationId,
       });
-    }, 1000);
+    } catch (error: any) {
+      setLoading(false);
+      console.log("OTP Error:", error);
+      Alert.alert(
+        "OTP Failed",
+        error?.message || "Could not send OTP. Please try again."
+      );
+    }
   };
 
   return (
@@ -56,6 +71,13 @@ const LoginScreen = () => {
       style={styles.root}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {/* Firebase reCAPTCHA (invisible) */}
+      <FirebaseRecaptchaVerifierModal
+        ref={recaptchaVerifier}
+        firebaseConfig={firebase.app().options}
+        attemptInvisibleVerification={true}
+      />
+
       {/* Premium Gradient Header */}
       <LinearGradient
         colors={["#0A8754", "#046c43"]}
@@ -81,19 +103,24 @@ const LoginScreen = () => {
           />
 
           <Text style={styles.label}>Mobile Number</Text>
-          <TextInput
-            placeholder="Enter 10 digit number"
-            style={[
-              styles.input,
-              phone.length > 0 && !isValidPhone
-                ? styles.invalidInput
-                : null,
-            ]}
-            keyboardType="number-pad"
-            maxLength={10}
-            value={phone}
-            onChangeText={setPhone}
-          />
+          <View style={styles.phoneRow}>
+            <View style={styles.countryCode}>
+              <Text style={styles.countryCodeText}>+91</Text>
+            </View>
+            <TextInput
+              placeholder="Enter 10 digit number"
+              style={[
+                styles.phoneInput,
+                phone.length > 0 && !isValidPhone
+                  ? styles.invalidInput
+                  : null,
+              ]}
+              keyboardType="number-pad"
+              maxLength={10}
+              value={phone}
+              onChangeText={setPhone}
+            />
+          </View>
 
           {!isValidPhone && phone.length === 10 && (
             <Text style={styles.errorText}>
@@ -113,7 +140,7 @@ const LoginScreen = () => {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.buttonText}>
-                Continue
+                Send OTP
               </Text>
             )}
           </Pressable>
@@ -177,6 +204,32 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 14,
     marginBottom: 5,
+  },
+
+  phoneRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 5,
+  },
+
+  countryCode: {
+    backgroundColor: "#f2f2f2",
+    padding: 16,
+    borderRadius: 14,
+    marginRight: 8,
+  },
+
+  countryCodeText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#333",
+  },
+
+  phoneInput: {
+    flex: 1,
+    backgroundColor: "#f2f2f2",
+    padding: 16,
+    borderRadius: 14,
   },
 
   invalidInput: {

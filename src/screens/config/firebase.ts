@@ -1,15 +1,19 @@
-import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import firebase from "firebase/compat/app";
+import "firebase/compat/auth";
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "XXXX",
-  appId: "XXXX",
+  apiKey: "AIzaSyD0HxBUfMEMgphKoXvZIOOySmdABZF5bdA",
+  authDomain: "phoneauth-ff032.firebaseapp.com",
+  projectId: "phoneauth-ff032",
+  storageBucket: "phoneauth-ff032.firebasestorage.app",
+  messagingSenderId: "314843029433",
+  appId: "1:314843029433:android:ff54f01a2471e3d3742068",
 };
 
-const app = initializeApp(firebaseConfig);
+// Initialize Firebase (only once)
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
 
-export const auth = getAuth(app);
+export { firebase };
+export default firebase;
